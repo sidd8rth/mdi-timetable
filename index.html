@@ -411,9 +411,10 @@
 <!-- PDF export (loaded lazily; safe to include) -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
-<script src="data.js"></script>
-<script src="data-t5.js"></script>
-<script src="data-t6.js"></script>
-<script type="module" src="app.js"></script>
+<script src="data.js?v=2026-12-06"></script>
+<script src="data-t5.js?v=2026-12-06"></script>
+<script src="data-t6.js?v=2026-12-06"></script>
+<!-- bump ?v= whenever app.js or data files change, so browsers drop cached copies -->
+<script type="module" src="app.js?v=2026-12-06"></script>
 </body>
 </html>
