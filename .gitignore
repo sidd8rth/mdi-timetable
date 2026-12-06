@@ -10,6 +10,3 @@ __pycache__/
 TERM-5 COURSE/
 T5 - Time Table.doc
 
-# bot secrets
-bot/.env
-bot/serviceAccountKey.json

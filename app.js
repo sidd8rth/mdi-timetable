@@ -6,8 +6,11 @@ import { FIREBASE_CONFIG } from "./firebase-config.js";
 let currentTerm = localStorage.getItem("tt_term") || "t4";
 const TERM_META = {
   t4: { get data(){ return window.TT_DATA; }, title: "My Timetable — Term IV", sub: "Jun 15 – Sep 6, 2026 · schedule, friends & attendance" },
-  t5: { get data(){ return window.TT_DATA_T5; }, title: "My Timetable — Term V", sub: "Sep 21 – Dec 20, 2026 · schedule, friends & attendance" }
+  t5: { get data(){ return window.TT_DATA_T5; }, title: "My Timetable — Term V", sub: "Sep 21 – Dec 20, 2026 · schedule, friends & attendance" },
+  t6: { get data(){ return window.TT_DATA_T6; }, title: "My Timetable — Term VI", sub: "Dec 21, 2026 – Mar 7, 2027 · schedule, friends & attendance" }
 };
+const TERM_LABEL = { t4: "Term IV", t5: "Term V", t6: "Term VI" };
+if(!TERM_META[currentTerm]) currentTerm = "t4";
 let D = TERM_META[currentTerm].data;
 const COURSE_PALETTE = ["#2563eb","#0891b2","#16a34a","#d97706","#dc2626","#0ea5e9","#0d9488","#ca8a04","#db2777","#4f46e5","#65a30d","#e11d48"];
 const PERSON_PALETTE = ["#2563eb","#dc2626","#16a34a","#d97706","#0891b2","#7c3aed"];
@@ -134,7 +137,8 @@ function renderGrid(ms){
       here.forEach(m=>{
         const col=colorFor(m.course);
         const ckey=m.course+"|"+(m.section||"");
-        const canc = markEnabled && ov.cancelled.has(di+"|"+si+"|"+ckey);
+        const hol = markEnabled && isNoClassDay(dateForCell(di));
+        const canc = hol || (markEnabled && ov.cancelled.has(di+"|"+si+"|"+ckey));
         let markCls="", controls="";
         if(markEnabled){
           const key=attKey(m.course,m.section,fmtDate(dateForCell(di)),m.slot);
@@ -144,7 +148,7 @@ function renderGrid(ms){
             `<button class='mkmini p ${st==="p"?"on":""}' data-v='p'>✓</button>`+
             `<button class='mkmini a ${st==="a"?"on":""}' data-v='a'>✗</button></span>`;
         }
-        cell += `<div class='cls${markCls}${canc?' cancelled':''}' style='--c:${col};background:${col}1f'><span class='ab'>${clsLabel(m.course,m.section)}</span><span class='rm'>${esc(m.details)}</span>${canc?"<span class='chgbadge' style='color:var(--bad)'>Cancelled</span>":""}${controls}</div>`;
+        cell += `<div class='cls${markCls}${canc?' cancelled':''}' style='--c:${col};background:${col}1f'><span class='ab'>${clsLabel(m.course,m.section)}</span><span class='rm'>${esc(m.details)}</span>${canc?`<span class='chgbadge' style='color:var(--bad)'>${hol?"No class (holiday)":"Cancelled"}</span>`:""}${controls}</div>`;
       });
       addsHere.forEach(a=>{
         const [c,sec]=a.ck.split("|"); const col=colorFor(c);
@@ -189,6 +193,10 @@ function initMarkWeeks(){
   const now=new Date();
   const i=markWeeks.findIndex(m=>{ const e=new Date(m); e.setDate(e.getDate()+7); return now>=m && now<e; });
   markWeekIdx = i>=0 ? i : 0;
+}
+// true on breaks/holidays listed in TERM_DATES[term].skip (no regular classes)
+function isNoClassDay(d){
+  return (TERM_DATES[currentTerm].skip||[]).some(([a,b]) => d>=a && d<=new Date(b.getFullYear(),b.getMonth(),b.getDate(),23,59,59));
 }
 function dateForCell(dayIdx){ const d=new Date(markWeeks[markWeekIdx]); d.setDate(d.getDate()+dayIdx); return d; }
 function refreshTimetable(){ if(currentRoll){ const ms=meetingsFor(currentRoll); renderMarkBar(); renderGrid(ms); renderAgenda(ms); } }
@@ -235,7 +243,8 @@ function renderAgenda(ms){
     let html = items.map(m=>{
       const col=colorFor(m.course), cm=D.courses[m.course]||{};
       const ckey=m.course+"|"+(m.section||"");
-      const canc = markEnabled && ov.cancelled.has(di+"|"+m.slot+"|"+ckey);
+      const hol = markEnabled && isNoClassDay(dateForCell(di));
+      const canc = hol || (markEnabled && ov.cancelled.has(di+"|"+m.slot+"|"+ckey));
       let stCls="", marks="";
       if(markEnabled){
         const key=attKey(m.course,m.section,fmtDate(dateForCell(di)),m.slot);
@@ -246,7 +255,7 @@ function renderAgenda(ms){
           `<button class='mkmini a ${st==="a"?"on":""}' data-v='a'>✗</button></span>`;
       }
       if(canc) stCls=" ag-cancel";
-      return `<div class='ag-item${stCls}'><div class='ag-time'>${D.slots[m.slot]}</div><div class='ag-bar' style='--c:${col}'></div><div class='ag-main'><div class='t'>${clsLabel(m.course,m.section)}${canc?" · <span style='color:var(--bad)'>Cancelled</span>":""}</div><div class='s'>${esc(cm.name)}</div></div><div class='ag-room'>${esc(m.details)}</div>${marks}</div>`;
+      return `<div class='ag-item${stCls}'><div class='ag-time'>${D.slots[m.slot]}</div><div class='ag-bar' style='--c:${col}'></div><div class='ag-main'><div class='t'>${clsLabel(m.course,m.section)}${canc?` · <span style='color:var(--bad)'>${hol?"No class (holiday)":"Cancelled"}</span>`:""}</div><div class='s'>${esc(cm.name)}</div></div><div class='ag-room'>${esc(m.details)}</div>${marks}</div>`;
     }).join("");
     html += added.sort((x,y)=>x.slot-y.slot).map(({slot,a})=>{
       const [c,sec]=a.ck.split("|"); const col=colorFor(c), cm=D.courses[c]||{};
@@ -564,7 +573,14 @@ function renderCompare(){
 // ===========================================================================
 const TERM_DATES = {
   t4: { start: new Date(2026,5,15), end: new Date(2026,8,6) },    // 15 Jun – 6 Sep 2026
-  t5: { start: new Date(2026,8,21), end: new Date(2026,11,20) }   // 21 Sep – 20 Dec 2026
+  t5: { start: new Date(2026,8,21), end: new Date(2026,11,20) },  // 21 Sep – 20 Dec 2026
+  // Term VI: classes 21 Dec 2026 – 28 Feb 2027 (end-term exams 1–7 Mar), no classes on:
+  t6: { start: new Date(2026,11,21), end: new Date(2027,1,28), skip: [
+    [new Date(2026,11,25), new Date(2027,0,3)],   // Winter break
+    [new Date(2027,0,17),  new Date(2027,0,17)],  // TedX
+    [new Date(2027,0,26),  new Date(2027,0,26)],  // Republic Day
+    [new Date(2027,0,29),  new Date(2027,0,31)],  // Imperium
+  ] }
 };
 let TERM_START = TERM_DATES[currentTerm].start;
 let TERM_END   = TERM_DATES[currentTerm].end;
@@ -575,7 +591,11 @@ const prettyDate = d => d.toLocaleDateString("en-GB",{weekday:"short",day:"numer
 function sessionDates(dayName){
   const wd=DAY_INDEX[dayName]; const out=[]; const d=new Date(TERM_START);
   while(d.getDay()!==wd) d.setDate(d.getDate()+1);
-  while(d<=TERM_END){ out.push(new Date(d)); d.setDate(d.getDate()+7); }
+  const skip = TERM_DATES[currentTerm].skip || [];
+  while(d<=TERM_END){
+    if(!skip.some(([a,b]) => d>=a && d<=b)) out.push(new Date(d));
+    d.setDate(d.getDate()+7);
+  }
   return out;
 }
 
@@ -941,17 +961,24 @@ function newPDF(orientation){
 function downloadCalendarICS(roll){
   const s=D.students[roll]; if(!s) return;
   const ms = meetingsFor(roll);
-  const termLabel = currentTerm === "t5" ? "Term V" : "Term IV";
+  const termLabel = TERM_LABEL[currentTerm];
   const tz = "Asia/Kolkata";
 
+  // Slots look like "10:15-11:45 AM": only the end carries AM/PM, so the start
+  // borrows it (and steps back 12h if that would put it after the end, e.g. "11:30-1:00 PM").
   function parseSlotTime(slotStr, dateObj){
-    const [startStr] = slotStr.split("-");
-    const match = startStr.trim().match(/^(\d{1,2}):(\d{2})\s*(AM|PM)$/i);
-    if(!match) return dateObj;
-    let [,h,m,ap] = match; h = +h; m = +m;
-    if(ap.toUpperCase()==="PM" && h!==12) h += 12;
-    if(ap.toUpperCase()==="AM" && h===12) h = 0;
-    const d = new Date(dateObj); d.setHours(h, m, 0, 0); return d;
+    const [startStr, endStr=""] = slotStr.split("-");
+    const sm = startStr.trim().match(/^(\d{1,2}):(\d{2})\s*(AM|PM)?$/i);
+    const em = endStr.trim().match(/(AM|PM)$/i);
+    if(!sm) return dateObj;
+    let [,h,m,ap] = sm; h = +h; m = +m;
+    ap = (ap || (em && em[1]) || "AM").toUpperCase();
+    if(ap==="PM" && h!==12) h += 12;
+    if(ap==="AM" && h===12) h = 0;
+    const d = new Date(dateObj); d.setHours(h, m, 0, 0);
+    const end = parseSlotEnd(slotStr, dateObj);
+    if(d > end) d.setHours(d.getHours()-12);
+    return d;
   }
   function parseSlotEnd(slotStr, dateObj){
     const parts = slotStr.split("-");
@@ -986,6 +1013,12 @@ function downloadCalendarICS(roll){
     cal += "DTSTART;TZID="+tz+":"+icsDate(dtStart)+"\r\n";
     cal += "DTEND;TZID="+tz+":"+icsDate(dtEnd)+"\r\n";
     cal += "RRULE:FREQ=WEEKLY;BYDAY="+byday+";UNTIL="+until+"\r\n";
+    // leave out no-class days (breaks/holidays) that the weekly rule would hit
+    const skip = TERM_DATES[currentTerm].skip || [];
+    for(const d=new Date(firstDate); d<=TERM_END; d.setDate(d.getDate()+7)){
+      if(skip.some(([a,b]) => d>=a && d<=b))
+        cal += "EXDATE;TZID="+tz+":"+icsDate(parseSlotTime(D.slots[m.slot], d))+"\r\n";
+    }
     cal += "SUMMARY:"+label.replace(/[,;\\]/g," ")+"\r\n";
     if(m.details) cal += "LOCATION:"+m.details.replace(/[,;\\]/g," ")+"\r\n";
     if(cm.faculty && cm.faculty.length) cal += "DESCRIPTION:Faculty: "+cm.faculty.join(", ")+"\r\n";
@@ -1006,7 +1039,7 @@ function downloadCalendarICS(roll){
 function downloadTimetablePDF(roll){
   const s=D.students[roll]; if(!s) return;
   const doc=newPDF("landscape"); if(!doc) return;
-  const termLabel = currentTerm==="t5"?"Term V":"Term IV";
+  const termLabel = TERM_LABEL[currentTerm];
   doc.setFont("helvetica","bold"); doc.setFontSize(16);
   doc.text(`Weekly Timetable — ${termLabel}`, 40, 42);
   doc.setFontSize(11); doc.setFont("helvetica","normal");
@@ -1035,7 +1068,7 @@ function downloadStudentPDF(roll){
   const s=D.students[roll]; if(!s) return;
   const doc=newPDF(); if(!doc) return;
   const st=statsFromAttendance(ATT.data);
-  const termLabel = currentTerm==="t5"?"Term V":"Term IV";
+  const termLabel = TERM_LABEL[currentTerm];
   doc.setFont("helvetica","bold"); doc.setFontSize(16);
   doc.text(`Attendance Report — ${termLabel}`, 40, 48);
   doc.setFontSize(11); doc.setFont("helvetica","normal");
@@ -1176,7 +1209,7 @@ function exportAdminCSV(){
 
 function exportAdminPDF(){
   const doc=newPDF(); if(!doc) return;
-  const termLabel = currentTerm==="t5"?"Term V":"Term IV";
+  const termLabel = TERM_LABEL[currentTerm];
   doc.setFont("helvetica","bold"); doc.setFontSize(16);
   doc.text(`Attendance Roster — ${termLabel}`, 40, 48);
   doc.setFontSize(10); doc.setFont("helvetica","normal"); doc.setTextColor(120);
