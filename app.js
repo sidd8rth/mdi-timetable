@@ -120,15 +120,59 @@ function selectStudent(roll){
   if(compareInited) renderCompare();
 }
 
+// ---- "today" highlight: today's row, the class on now, and the next one ----
+const WEEKDAYS=["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
+// "10:15-11:45 AM" -> {start:615, end:705} minutes; the start borrows the end's AM/PM
+function slotMinutes(si){
+  const [a,b=""]=(D.slots[si]||"").split("-");
+  const em=b.trim().match(/^(\d{1,2}):(\d{2})\s*(AM|PM)$/i), sm=a.trim().match(/^(\d{1,2}):(\d{2})\s*(AM|PM)?$/i);
+  if(!em||!sm) return null;
+  const toMin=(h,m,ap)=>{ h=+h%12; if(ap.toUpperCase()==="PM") h+=12; return h*60+(+m); };
+  const end=toMin(em[1],em[2],em[3]); let start=toMin(sm[1],sm[2],sm[3]||em[3]);
+  if(start>end) start-=12*60;
+  return {start,end};
+}
+// null unless today is a weekday shown in the current term (or the marked week)
+function todayInfo(ms, ov){
+  const now=new Date(), day=WEEKDAYS[now.getDay()], di=D.days.indexOf(day);
+  if(di<0) return null;
+  if(markEnabled){ if(fmtDate(dateForCell(di))!==fmtDate(now)) return null; }
+  else { const end=new Date(TERM_END); end.setHours(23,59,59); if(now<TERM_START||now>end) return null; }
+  const info={di, day, nowSlot:-1, nextSlot:-1, mins:0, holiday:isNoClassDay(now)};
+  if(info.holiday) return info;
+  const mins=now.getHours()*60+now.getMinutes(); info.mins=mins;
+  const slots=[...new Set(ms.filter(m=>m.day===day && !ov.cancelled.has(di+"|"+m.slot+"|"+m.course+"|"+(m.section||""))).map(m=>m.slot))].sort((a,b)=>a-b);
+  for(const si of slots){
+    const r=slotMinutes(si); if(!r) continue;
+    if(mins>=r.start && mins<r.end) info.nowSlot=si;
+    else if(mins<r.start && info.nextSlot<0) info.nextSlot=si;
+  }
+  return info;
+}
+function fmtMins(t){ const h=Math.floor(t/60), m=t%60; return `${(h%12)||12}:${String(m).padStart(2,"0")}${h<12?" AM":" PM"}`; }
+// badge text for a class at slot si today, or "" if it's neither on now nor next
+function nowNextBadge(ti, si){
+  if(!ti) return "";
+  const r=slotMinutes(si);
+  if(si===ti.nowSlot) return `<span class='nowtag'>● Now · till ${fmtMins(r.end).replace(/ [AP]M$/,"")}</span>`;
+  if(si===ti.nextSlot){ const d=r.start-ti.mins; return `<span class='nexttag'>Next · ${d<=90?`in ${d} min`:`at ${fmtMins(r.start)}`}</span>`; }
+  return "";
+}
+
 function renderGrid(ms){
   // transposed: days down the rows, time slots across the columns
   $("thead").innerHTML = "<tr><th class='daycol'>Day</th>"+
     D.slots.map((slot,i)=>`<th><span class='slotnum'>Slot ${i+1}</span>${slot}</th>`).join("")+"</tr>";
   const idx={}; ms.forEach(m=>{(idx[m.day+"|"+m.slot] ??= []).push(m);});
   const ov = markEnabled ? computeWeekOverlay() : {cancelled:new Set(),adds:{}};
+  const ti = todayInfo(ms, ov);
   let rows="";
   D.days.forEach((day,di)=>{
-    rows+=`<tr><td class='daycol'>${day}</td>`;
+    // days with nothing scheduled (usually Sat/Sun) render as a slim row
+    const busy = D.slots.some((_,si)=> idx[day+"|"+si] || ov.adds[di+"|"+si]);
+    const isToday = ti && ti.di===di;
+    const trCls = [busy?"":"empty-day", isToday?"today":""].filter(Boolean).join(" ");
+    rows+=`<tr${trCls?` class='${trCls}'`:""}><td class='daycol'>${day}${isToday?`<span class='today-tag'>${ti.holiday?"Today · holiday":"Today"}</span>`:""}</td>`;
     D.slots.forEach((slot,si)=>{
       const here=idx[day+"|"+si]||[];
       const addsHere=ov.adds[di+"|"+si]||[];
@@ -148,7 +192,9 @@ function renderGrid(ms){
             `<button class='mkmini p ${st==="p"?"on":""}' data-v='p'>✓</button>`+
             `<button class='mkmini a ${st==="a"?"on":""}' data-v='a'>✗</button></span>`;
         }
-        cell += `<div class='cls${markCls}${canc?' cancelled':''}' style='--c:${col};background:${col}1f'><span class='ab'>${clsLabel(m.course,m.section)}</span><span class='rm'>${esc(m.details)}</span>${canc?`<span class='chgbadge' style='color:var(--bad)'>${hol?"No class (holiday)":"Cancelled"}</span>`:""}${controls}</div>`;
+        const nn = (isToday && !canc) ? nowNextBadge(ti, si) : "";
+        const nnCls = nn ? (si===ti.nowSlot?" now":" next") : "";
+        cell += `<div class='cls${markCls}${canc?' cancelled':''}${nnCls}' style='--c:${col};background:${col}1f'><span class='ab'>${clsLabel(m.course,m.section)}</span><span class='rm'>${esc(m.details)}</span>${nn}${canc?`<span class='chgbadge' style='color:var(--bad)'>${hol?"No class (holiday)":"Cancelled"}</span>`:""}${controls}</div>`;
       });
       addsHere.forEach(a=>{
         const [c,sec]=a.ck.split("|"); const col=colorFor(c);
@@ -200,6 +246,10 @@ function isNoClassDay(d){
 }
 function dateForCell(dayIdx){ const d=new Date(markWeeks[markWeekIdx]); d.setDate(d.getDate()+dayIdx); return d; }
 function refreshTimetable(){ if(currentRoll){ const ms=meetingsFor(currentRoll); renderMarkBar(); renderGrid(ms); renderAgenda(ms); } }
+// keep the Today / Now / Next highlight current: re-render when the minute changes
+// (skipped while the tab is hidden; runs again on return)
+setInterval(()=>{ if(currentRoll && !document.hidden){ const ms=meetingsFor(currentRoll); renderGrid(ms); renderAgenda(ms); } }, 60000);
+document.addEventListener("visibilitychange", ()=>{ if(!document.hidden && currentRoll){ const ms=meetingsFor(currentRoll); renderGrid(ms); renderAgenda(ms); } });
 
 function renderMarkBar(){
   const el=$("ttMarkBar"); if(!el) return;
@@ -236,7 +286,9 @@ function renderMarkBar(){
 function renderAgenda(ms){
   const byDay={}; ms.forEach(m=>{(byDay[m.day] ??= []).push(m);});
   const ov = markEnabled ? computeWeekOverlay() : {cancelled:new Set(),adds:{}};
+  const ti = todayInfo(ms, ov);
   $("agendaView").innerHTML = D.days.map((day,di)=>{
+    const isToday = ti && ti.di===di;
     const items=(byDay[day]||[]).slice().sort((a,b)=>a.slot-b.slot);
     const added=[];
     Object.keys(ov.adds).forEach(k=>{ const [d,s]=k.split("|"); if(+d===di) ov.adds[k].forEach(a=>added.push({slot:+s,a})); });
@@ -255,7 +307,9 @@ function renderAgenda(ms){
           `<button class='mkmini a ${st==="a"?"on":""}' data-v='a'>✗</button></span>`;
       }
       if(canc) stCls=" ag-cancel";
-      return `<div class='ag-item${stCls}'><div class='ag-time'>${D.slots[m.slot]}</div><div class='ag-bar' style='--c:${col}'></div><div class='ag-main'><div class='t'>${clsLabel(m.course,m.section)}${canc?` · <span style='color:var(--bad)'>${hol?"No class (holiday)":"Cancelled"}</span>`:""}</div><div class='s'>${esc(cm.name)}</div></div><div class='ag-room'>${esc(m.details)}</div>${marks}</div>`;
+      const nn = (isToday && !canc) ? nowNextBadge(ti, m.slot) : "";
+      if(nn) stCls += m.slot===ti.nowSlot ? " ag-now" : " ag-next";
+      return `<div class='ag-item${stCls}' style='--c:${col}'><div class='ag-time'>${D.slots[m.slot]}</div><div class='ag-bar' style='--c:${col}'></div><div class='ag-main'><div class='t'>${clsLabel(m.course,m.section)}${nn?" "+nn:""}${canc?` · <span style='color:var(--bad)'>${hol?"No class (holiday)":"Cancelled"}</span>`:""}</div><div class='s'>${esc(cm.name)}</div></div><div class='ag-room'>${esc(m.details)}</div>${marks}</div>`;
     }).join("");
     html += added.sort((x,y)=>x.slot-y.slot).map(({slot,a})=>{
       const [c,sec]=a.ck.split("|"); const col=colorFor(c), cm=D.courses[c]||{};
@@ -271,7 +325,7 @@ function renderAgenda(ms){
     }).join("");
     const total=items.length+added.length;
     const body = total ? html : "<div class='day-empty'>No classes 🎉</div>";
-    return `<div class='day-block'><div class='day-head'>${day}<span class='n'>${total} class${total===1?"":"es"}</span></div>${body}</div>`;
+    return `<div class='day-block${isToday?" today":""}'><div class='day-head'><span>${day}${isToday?`<span class='today-tag'>${ti.holiday?"Today · holiday":"Today"}</span>`:""}</span><span class='n'>${total} class${total===1?"":"es"}</span></div>${body}</div>`;
   }).join("");
 
   if(markEnabled){
