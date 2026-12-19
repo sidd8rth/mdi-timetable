@@ -25,7 +25,8 @@ DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday",
         "Saturday", "Sunday"]
 
 # Known typos in the official grid: (day, slot index, course, printed section) -> real section.
-# Thursday slot II says "GAI (B)", but GAI (B) is already in slot III that day and
+# (Fixed in the revised doc; kept as a no-op safeguard.)
+# Thursday slot II used to say "GAI (B)", but GAI (B) is already in slot III that day and
 # Tuesday has GAI (A) in slot II / GAI (B) in slot III, so slot II is section A.
 GRID_FIXES = {("Thursday", 1, "GAI", "B"): "A"}
 
@@ -88,11 +89,18 @@ def parse_cell(text):
         if m:
             sec = m.group(1)
             rest = rest[:m.start()] + " " + rest[m.end():]
-        # drop stray "CC" marker and whitespace; leave the faculty initials
-        rest = re.sub(r"\bCC\b", " ", rest)
+        # pull out the room (G-12, N-1, L-B, CC Lab), same "ROOM (FAC)" shape as Term V
+        room = ""
+        m = re.search(r"\b(?:CC\s*Lab|[GN]-\d+|L-B)\b", rest, re.I)
+        if m:
+            room = re.sub(r"\s+", " ", m.group(0)).strip()
+            if room.upper().startswith("CC"):
+                room = "CC Lab"
+            rest = rest[:m.start()] + " " + rest[m.end():]
+        rest = re.sub(r"\bCC\b", " ", rest)  # stray marker
         fac = re.sub(r"[()\s]+", " ", rest).strip()
-        entries.append({"course": abbr, "section": sec,
-                        "details": f"({fac})" if fac else ""})
+        details = " ".join(x for x in (room, f"({fac})" if fac else "") if x)
+        entries.append({"course": abbr, "section": sec, "details": details})
     return entries
 
 meetings = {}

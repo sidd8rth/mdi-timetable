@@ -34,6 +34,7 @@ window.TT_DATA_T6 = {
   "AFM": {
    "name": "Alternative Funds Management",
    "faculty": [
+    "P.C. Biswal",
     "Anshul Jain"
    ]
   },
@@ -145,24 +146,24 @@ window.TT_DATA_T6 = {
     {
      "day": "Monday",
      "slot": 0,
-     "details": "(MDG)"
+     "details": "G-12 (MDG)"
     },
     {
      "day": "Wednesday",
      "slot": 0,
-     "details": "(MDG)"
+     "details": "G-12 (MDG)"
     }
    ],
    "B": [
     {
      "day": "Monday",
      "slot": 1,
-     "details": "(MDG)"
+     "details": "G-12 (MDG)"
     },
     {
      "day": "Wednesday",
      "slot": 1,
-     "details": "(MDG)"
+     "details": "G-12 (MDG)"
     }
    ]
   },
@@ -171,12 +172,12 @@ window.TT_DATA_T6 = {
     {
      "day": "Monday",
      "slot": 1,
-     "details": "(AJ/PA)"
+     "details": "N-1 (AJ/PA)"
     },
     {
      "day": "Wednesday",
      "slot": 1,
-     "details": "(AJ/PA)"
+     "details": "N-1 (AJ/PA)"
     }
    ]
   },
@@ -185,12 +186,12 @@ window.TT_DATA_T6 = {
     {
      "day": "Monday",
      "slot": 2,
-     "details": "(AJ)"
+     "details": "G-11 (PCB/AJ)"
     },
     {
      "day": "Wednesday",
      "slot": 2,
-     "details": "(AJ)"
+     "details": "G-11 (PCB/AJ)"
     }
    ]
   },
@@ -199,12 +200,12 @@ window.TT_DATA_T6 = {
     {
      "day": "Monday",
      "slot": 3,
-     "details": "(AK)"
+     "details": "G-12 (AK)"
     },
     {
      "day": "Wednesday",
      "slot": 3,
-     "details": "(AK)"
+     "details": "G-12 (AK)"
     }
    ]
   },
@@ -213,12 +214,12 @@ window.TT_DATA_T6 = {
     {
      "day": "Monday",
      "slot": 3,
-     "details": "(AD)"
+     "details": "G-11 (AD)"
     },
     {
      "day": "Wednesday",
      "slot": 3,
-     "details": "(AD)"
+     "details": "G-11 (AD)"
     }
    ]
   },
@@ -227,48 +228,48 @@ window.TT_DATA_T6 = {
     {
      "day": "Monday",
      "slot": 4,
-     "details": "(RA)"
+     "details": "G-12 (RA)"
     },
     {
      "day": "Wednesday",
      "slot": 4,
-     "details": "(RA)"
+     "details": "G-12 (RA)"
     }
    ],
    "B": [
     {
      "day": "Monday",
      "slot": 5,
-     "details": "(RA)"
+     "details": "G-12 (RA)"
     },
     {
      "day": "Wednesday",
      "slot": 5,
-     "details": "(RA)"
+     "details": "G-12 (RA)"
     }
    ],
    "C": [
     {
      "day": "Tuesday",
      "slot": 4,
-     "details": "(RA)"
+     "details": "G-12 (RA)"
     },
     {
      "day": "Thursday",
      "slot": 4,
-     "details": "(RA)"
+     "details": "G-12 (RA)"
     }
    ],
    "D": [
     {
      "day": "Tuesday",
      "slot": 5,
-     "details": "(RA)"
+     "details": "G-12 (RA)"
     },
     {
      "day": "Thursday",
      "slot": 5,
-     "details": "(RA)"
+     "details": "G-12 (RA)"
     }
    ]
   },
@@ -277,12 +278,12 @@ window.TT_DATA_T6 = {
     {
      "day": "Monday",
      "slot": 4,
-     "details": "(RP)"
+     "details": "G-11 (RP)"
     },
     {
      "day": "Wednesday",
      "slot": 4,
-     "details": "(RP)"
+     "details": "G-11 (RP)"
     }
    ]
   },
@@ -291,36 +292,36 @@ window.TT_DATA_T6 = {
     {
      "day": "Tuesday",
      "slot": 0,
-     "details": "(KKG)"
+     "details": "L-B (KKG)"
     },
     {
      "day": "Thursday",
      "slot": 0,
-     "details": "(KKG)"
+     "details": "L-B (KKG)"
     }
    ],
    "B": [
     {
      "day": "Tuesday",
      "slot": 1,
-     "details": "(KKG)"
+     "details": "L-B (KKG)"
     },
     {
      "day": "Thursday",
      "slot": 1,
-     "details": "(KKG)"
+     "details": "L-B (KKG)"
     }
    ],
    "C": [
     {
      "day": "Tuesday",
      "slot": 2,
-     "details": "(KKG)"
+     "details": "L-B (KKG)"
     },
     {
      "day": "Thursday",
      "slot": 2,
-     "details": "(KKG)"
+     "details": "L-B (KKG)"
     }
    ]
   },
@@ -329,12 +330,12 @@ window.TT_DATA_T6 = {
     {
      "day": "Tuesday",
      "slot": 1,
-     "details": "(KS/ABK)"
+     "details": "G-14 (KS/ABK)"
     },
     {
      "day": "Thursday",
      "slot": 1,
-     "details": "(KS/ABK)"
+     "details": "G-14 (KS/ABK)"
     }
    ]
   },
@@ -343,24 +344,24 @@ window.TT_DATA_T6 = {
     {
      "day": "Tuesday",
      "slot": 1,
-     "details": "(SG)"
+     "details": "G-12 (SG)"
     },
     {
      "day": "Thursday",
      "slot": 1,
-     "details": "(SG)"
+     "details": "G-12 (SG)"
     }
    ],
    "B": [
     {
      "day": "Tuesday",
      "slot": 2,
-     "details": "(SG)"
+     "details": "G-12 (SG)"
     },
     {
      "day": "Thursday",
      "slot": 2,
-     "details": "(SG)"
+     "details": "G-12 (SG)"
     }
    ]
   },
@@ -369,24 +370,24 @@ window.TT_DATA_T6 = {
     {
      "day": "Tuesday",
      "slot": 1,
-     "details": "(DS/CSS)"
+     "details": "CC Lab (DS/CSS)"
     },
     {
      "day": "Thursday",
      "slot": 1,
-     "details": "(DS/CSS)"
+     "details": "CC Lab (DS/CSS)"
     }
    ],
    "B": [
     {
      "day": "Tuesday",
      "slot": 2,
-     "details": "(DS/CSS)"
+     "details": "CC Lab (DS/CSS)"
     },
     {
      "day": "Thursday",
      "slot": 2,
-     "details": "(DS/CSS)"
+     "details": "CC Lab (DS/CSS)"
     }
    ]
   },
@@ -395,12 +396,12 @@ window.TT_DATA_T6 = {
     {
      "day": "Tuesday",
      "slot": 2,
-     "details": "(RS)"
+     "details": "N-1 (RS)"
     },
     {
      "day": "Thursday",
      "slot": 2,
-     "details": "(RS)"
+     "details": "N-1 (RS)"
     }
    ]
   },
@@ -409,24 +410,24 @@ window.TT_DATA_T6 = {
     {
      "day": "Tuesday",
      "slot": 3,
-     "details": "(KS/CK)"
+     "details": "CC Lab (KS/CK)"
     },
     {
      "day": "Thursday",
      "slot": 3,
-     "details": "(KS/CK)"
+     "details": "CC Lab (KS/CK)"
     }
    ],
    "B": [
     {
      "day": "Tuesday",
      "slot": 4,
-     "details": "(KS/CK)"
+     "details": "CC Lab (KS/CK)"
     },
     {
      "day": "Thursday",
      "slot": 4,
-     "details": "(KS/CK)"
+     "details": "CC Lab (KS/CK)"
     }
    ]
   },
@@ -435,12 +436,12 @@ window.TT_DATA_T6 = {
     {
      "day": "Tuesday",
      "slot": 3,
-     "details": "(AAP)"
+     "details": "L-B (AAP)"
     },
     {
      "day": "Thursday",
      "slot": 3,
-     "details": "(AAP)"
+     "details": "L-B (AAP)"
     }
    ]
   },
@@ -449,12 +450,12 @@ window.TT_DATA_T6 = {
     {
      "day": "Tuesday",
      "slot": 3,
-     "details": "(AP/SDB)"
+     "details": "G-11 (AP/SDB)"
     },
     {
      "day": "Thursday",
      "slot": 3,
-     "details": "(AP/SDB)"
+     "details": "G-11 (AP/SDB)"
     }
    ]
   },
@@ -463,12 +464,12 @@ window.TT_DATA_T6 = {
     {
      "day": "Tuesday",
      "slot": 4,
-     "details": "(VG)"
+     "details": "G-11 (VG)"
     },
     {
      "day": "Thursday",
      "slot": 4,
-     "details": "(VG)"
+     "details": "G-11 (VG)"
     }
    ]
   },
@@ -477,36 +478,36 @@ window.TT_DATA_T6 = {
     {
      "day": "Wednesday",
      "slot": 1,
-     "details": "(AAP/NJ)"
+     "details": "L-B (AAP/NJ)"
     },
     {
      "day": "Friday",
      "slot": 1,
-     "details": "(AAP/NJ)"
+     "details": "L-B (AAP/NJ)"
     }
    ],
    "B": [
     {
      "day": "Wednesday",
      "slot": 2,
-     "details": "(AAP/NJ)"
+     "details": "L-B (AAP/NJ)"
     },
     {
      "day": "Friday",
      "slot": 2,
-     "details": "(AAP/NJ)"
+     "details": "L-B (AAP/NJ)"
     }
    ],
    "C": [
     {
      "day": "Wednesday",
      "slot": 3,
-     "details": "(AAP/NJ)"
+     "details": "L-B (AAP/NJ)"
     },
     {
      "day": "Friday",
      "slot": 3,
-     "details": "(AAP/NJ)"
+     "details": "L-B (AAP/NJ)"
     }
    ]
   },
@@ -515,17 +516,12 @@ window.TT_DATA_T6 = {
     {
      "day": "Wednesday",
      "slot": 1,
-     "details": "(MKS)"
+     "details": "G-11 (MKS)"
     },
     {
      "day": "Friday",
      "slot": 1,
-     "details": "(MKS)"
-    },
-    {
-     "day": "Friday",
-     "slot": 2,
-     "details": "(MKS)"
+     "details": "G-11 (MKS)"
     }
    ]
   },
@@ -534,12 +530,12 @@ window.TT_DATA_T6 = {
     {
      "day": "Thursday",
      "slot": 5,
-     "details": "(DA)"
+     "details": "G-13 (DA)"
     },
     {
      "day": "Friday",
      "slot": 5,
-     "details": "(DA)"
+     "details": "G-13 (DA)"
     }
    ]
   }
