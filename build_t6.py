@@ -194,6 +194,10 @@ MANUAL_CHANGES = [
     ("25P285", "HS", None),   # Saksham Garg dropped HS
     ("25P285", "DDM", "A"),   # Saksham Garg moved DDM B -> A
     ("25P357", "ACS", "C"),   # Siddharth Porwal moved ACS B -> C
+    ("25P340", "NS", "B"),    # Paridhi Porwal: NS A -> B
+    ("25P340", "ACS", "C"),   # Paridhi Porwal: ACS B -> C
+    ("25P340", "MTPP", "C"),  # Paridhi Porwal: MTPP A -> C
+    ("25P340", "SAJV", "B"),  # Paridhi Porwal: SAJV A -> B
 ]
 for roll, abbr, sec in MANUAL_CHANGES:
     st = students[roll]

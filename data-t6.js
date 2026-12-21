@@ -8683,7 +8683,7 @@ window.TT_DATA_T6 = {
    "courses": [
     {
      "course": "ACS",
-     "section": "B"
+     "section": "C"
     },
     {
      "course": "LME",
@@ -8691,15 +8691,15 @@ window.TT_DATA_T6 = {
     },
     {
      "course": "MTPP",
-     "section": "A"
+     "section": "C"
     },
     {
      "course": "NS",
-     "section": "A"
+     "section": "B"
     },
     {
      "course": "SAJV",
-     "section": "A"
+     "section": "B"
     }
    ]
   },
