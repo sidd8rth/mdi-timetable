@@ -186,6 +186,19 @@ for roll, abbr, sec in MANUAL_ADDS:
         st["courses"].append({"course": abbr, "section": sec})
         st["courses"].sort(key=lambda c: c["course"])
 
+# Manual drops / section switches: (roll, course, new section or None to drop the course).
+MANUAL_CHANGES = [
+    ("25P285", "HS", None),   # Saksham Garg dropped HS
+    ("25P285", "DDM", "A"),   # Saksham Garg moved DDM B -> A
+    ("25P357", "ACS", "C"),   # Siddharth Porwal moved ACS B -> C
+]
+for roll, abbr, sec in MANUAL_CHANGES:
+    st = students[roll]
+    st["courses"] = [c for c in st["courses"] if c["course"] != abbr]
+    if sec:
+        st["courses"].append({"course": abbr, "section": sec})
+        st["courses"].sort(key=lambda c: c["course"])
+
 students = dict(sorted(students.items()))
 
 # ---- 4. Emit ----------------------------------------------------------------

@@ -7390,15 +7390,11 @@ window.TT_DATA_T6 = {
    "courses": [
     {
      "course": "DDM",
-     "section": "B"
+     "section": "A"
     },
     {
      "course": "GAI",
      "section": "B"
-    },
-    {
-     "course": "HS",
-     "section": null
     },
     {
      "course": "MTPP",
@@ -9091,7 +9087,7 @@ window.TT_DATA_T6 = {
    "courses": [
     {
      "course": "ACS",
-     "section": "B"
+     "section": "C"
     },
     {
      "course": "FT",
