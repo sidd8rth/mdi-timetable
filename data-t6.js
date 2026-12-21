@@ -5524,6 +5524,10 @@ window.TT_DATA_T6 = {
      "section": "A"
     },
     {
+     "course": "NS",
+     "section": "C"
+    },
+    {
      "course": "SCA",
      "section": null
     },
