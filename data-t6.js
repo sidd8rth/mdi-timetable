@@ -4022,6 +4022,10 @@ window.TT_DATA_T6 = {
    "name": "Hemang Agarwal",
    "courses": [
     {
+     "course": "CRID",
+     "section": null
+    },
+    {
      "course": "FACG",
      "section": "B"
     },

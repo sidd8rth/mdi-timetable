@@ -178,6 +178,14 @@ for abbr, roll, name in email_only:
     st = students.setdefault(roll, {"name": name, "courses": []})
     st["courses"].append({"course": abbr, "section": None})
 
+# Manual additions: students added to a course who aren't on its official list.
+MANUAL_ADDS = [("25P145", "CRID", None)]  # Hemang Agarwal
+for roll, abbr, sec in MANUAL_ADDS:
+    st = students[roll]
+    if not any(c["course"] == abbr for c in st["courses"]):
+        st["courses"].append({"course": abbr, "section": sec})
+        st["courses"].sort(key=lambda c: c["course"])
+
 students = dict(sorted(students.items()))
 
 # ---- 4. Emit ----------------------------------------------------------------
