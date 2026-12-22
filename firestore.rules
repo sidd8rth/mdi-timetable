@@ -1,0 +1,71 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function emailOk() {
+      return request.auth.token.email.lower().matches('.*@mdi[.]ac[.]in');
+    }
+    function isAdmin() {
+      return request.auth != null
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
+    }
+    function myRoll() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data.roll;
+    }
+    match /users/{uid} {
+      // a student reads only their own doc; an admin can read any
+      allow get:  if request.auth != null && (request.auth.uid == uid || isAdmin());
+      // only admins can list the whole collection (for the dashboard)
+      allow list: if isAdmin();
+      // you may write only your own doc, with an @mdi.ac.in email, and you
+      // CANNOT grant yourself a role (role is set by the office in the console)
+      allow create: if request.auth != null && request.auth.uid == uid && emailOk()
+        && request.resource.data.get('role', '') == '';
+      allow update: if request.auth != null && request.auth.uid == uid && emailOk()
+        && request.resource.data.get('role', '') == resource.data.get('role', '')
+        // the roll number can't be switched once set
+        && (resource.data.get('roll', '') == ''
+            || request.resource.data.get('roll', '') == resource.data.get('roll', ''));
+    }
+    // self-service course changes: anyone can read (timetables are public);
+    // you can write only your own roll, and not one another account already saved
+    match /enrollments/{id} {
+      allow read:   if true;
+      allow create: if request.auth != null && emailOk()
+        && request.resource.data.roll == myRoll()
+        && request.resource.data.uid == request.auth.uid
+        && id == request.resource.data.term + '_' + myRoll();
+      allow update: if request.auth != null && emailOk()
+        && resource.data.uid == request.auth.uid
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.roll == resource.data.roll
+        && request.resource.data.term == resource.data.term;
+      allow delete: if request.auth != null && (resource.data.uid == request.auth.uid || isAdmin());
+    }
+    // shared squads: members tracked by roll; you can only see one you're in
+    match /squads/{squadId} {
+      allow read:   if request.auth != null && myRoll() in resource.data.participants;
+      allow create: if request.auth != null
+        && request.resource.data.ownerUid == request.auth.uid
+        && request.resource.data.ownerRoll == myRoll()
+        && request.resource.data.participants.hasAll([myRoll()])
+        && request.resource.data.status[myRoll()] == 'member';
+      allow delete: if request.auth != null && resource.data.ownerUid == request.auth.uid;
+      // owner may edit freely; a member may only change THEIR OWN status (accept/decline/leave)
+      allow update: if request.auth != null && (
+          resource.data.ownerUid == request.auth.uid
+          || ( myRoll() in resource.data.participants
+               && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
+               && request.resource.data.status.diff(resource.data.status).affectedKeys().hasOnly([myRoll()]) )
+      );
+    }
+    // class updates (cancel / add / reschedule) — visible to all signed-in users,
+    // but you can only POST a change for a section you're actually enrolled in
+    match /changes/{id} {
+      allow read:   if request.auth != null;
+      allow create: if request.auth != null
+        && request.resource.data.byUid == request.auth.uid
+        && request.resource.data.ckey in get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('enrolled', []);
+      allow delete: if request.auth != null && resource.data.byUid == request.auth.uid;
+    }
+  }
+}

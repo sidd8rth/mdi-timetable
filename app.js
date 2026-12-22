@@ -715,6 +715,7 @@ async function initFirebase(){
     ATT.fb = { ...auth, ...fs };
     ATT.cloud = true;
     renderAcct();
+    const enrollmentsLoaded = loadEnrollments();
     auth.onAuthStateChanged(ATT.auth, async u => {
       console.log("[auth] state changed:", u ? u.email||u.uid : "signed out");
       // hard guard: only @mdi.ac.in accounts are allowed in
@@ -723,6 +724,7 @@ async function initFirebase(){
         ATT.user=null; ATT.userRef=null; ATT.authNotice=`Only ${ALLOWED_EMAIL_DOMAIN} accounts are allowed.`;
         renderAttendance(); return;
       }
+      await enrollmentsLoaded;
       ATT.user = u; ATT.meRoll=null; ATT.data={}; ATT.role=null;
       if(u){
         ATT.userRef = fs.doc(ATT.db, "users", u.uid);
@@ -744,6 +746,7 @@ async function initFirebase(){
       if(ATT.user) closeAuthModal();
       renderAcct();
       renderAttendance();
+      coursesMsg=""; renderCourses();
       fetchCloudSquads().then(renderSquads);
       // reflect login on the timetable grid (marking controls / own schedule)
       if(u && ATT.meRoll && !currentRoll) selectStudent(ATT.meRoll);
@@ -1453,6 +1456,139 @@ async function persistLastSeen(){
 }
 
 // ===========================================================================
+//  MY COURSES — students drop / add / change section themselves (Term VI)
+// ===========================================================================
+// Saved in Firestore enrollments/{term}_{roll} and laid over the built-in lists,
+// so the change shows for everyone (timetable, friends, attendance).
+const EDIT_TERM = "t6";
+let coursesMsg = "";
+
+function setOverride(roll, courses){
+  const data = TERM_META[EDIT_TERM].data, s = data.students[roll]; if(!s) return;
+  s.official ??= s.courses;
+  if(!courses){ s.courses = s.official; s.edited = false; return; }
+  s.courses = courses
+    .filter(c => data.meetings[c.course] && ((c.section||"") in data.meetings[c.course]))
+    .map(c => ({ course:c.course, section:c.section||null }));
+  s.edited = true;
+}
+
+async function loadEnrollments(){
+  try{
+    const {collection,query,where,getDocs}=ATT.fb;
+    const snap=await withTimeout(getDocs(query(collection(ATT.db,"enrollments"), where("term","==",EDIT_TERM))));
+    snap.docs.forEach(d=>{ const x=d.data(); if(Array.isArray(x.courses)) setOverride(x.roll, x.courses); });
+    if(snap.docs.length) refreshAfterCourseChange();
+  }catch(e){ console.error("[enrollments] load",e.code||"",e.message); }
+}
+
+function refreshAfterCourseChange(){
+  if(currentRoll) selectStudent(currentRoll);
+  const open = t => !$("tab-"+t).classList.contains("hidden");
+  if(open("friends")) renderFriends();
+  if(open("attendance")) renderAttendance();
+  if(open("courses")) renderCourses();
+}
+
+// first class of `course (section)` that collides with the rest of the list
+function findClash(course, section, list){
+  const want = D.meetings[course][section||""]||[];
+  for(const c of list){
+    if(c.course===course) continue;
+    const hit=(D.meetings[c.course]?.[c.section||""]||[]).find(m=>want.some(w=>w.day===m.day&&w.slot===m.slot));
+    if(hit) return `${clsLabel(course,section)} clashes with ${clsLabel(c.course,c.section)} on ${hit.day} ${D.slots[hit.slot]}.`;
+  }
+  return null;
+}
+
+// courses === null puts the official list back
+async function saveCourses(courses, done){
+  const roll=ATT.meRoll;
+  coursesMsg="Saving…"; renderCourses();
+  try{
+    const {doc,setDoc,deleteDoc,serverTimestamp}=ATT.fb;
+    const ref=doc(ATT.db,"enrollments",`${EDIT_TERM}_${roll}`);
+    if(courses) await withTimeout(setDoc(ref,{ term:EDIT_TERM, roll, courses, uid:ATT.user.uid, updatedAt:serverTimestamp() }));
+    else await withTimeout(deleteDoc(ref));
+    setOverride(roll, courses);
+    coursesMsg=done;
+    try{ await withTimeout(setDoc(ATT.userRef,{enrolled:ckeysFor(roll)},{merge:true})); }catch(e){}
+    fetchChanges();
+  }catch(e){
+    console.error("[enrollments] save",e.code||"",e.message);
+    coursesMsg = e.code==="permission-denied"
+      ? "Not saved: the database refused it. This roll may be linked to another account."
+      : "Not saved: "+e.message;
+  }
+  refreshAfterCourseChange();
+}
+
+const sectionsOf = course => Object.keys(D.meetings[course]).sort();
+const secOptions = (course, sel) => sectionsOf(course).map(k=>
+  `<option value="${k}" ${k===(sel||"")?"selected":""}>${k?"Section "+k:"Single section"}</option>`).join("");
+const timesOf = (course, section) => (D.meetings[course]?.[section||""]||[])
+  .map(m=>`${m.day.slice(0,3)} ${D.slots[m.slot]}`).join(" · ");
+
+function renderCourses(){
+  const body=$("courses-body"); if(!body) return;
+  const note = t => `<div class="panel auth-box"><p class="section-h" style="margin:0">My courses</p><p class="hint" style="margin:0">${t}</p></div>`;
+  if(currentTerm!==EDIT_TERM){ body.innerHTML=note(`Courses can only be changed for ${TERM_LABEL[EDIT_TERM]}. Switch to it above.`); return; }
+  if(!ATT.cloud){ body.innerHTML=note("Sign-in is unavailable right now, so courses can't be changed."); return; }
+  if(!ATT.user){
+    body.innerHTML=`<div class="panel auth-box"><p class="section-h" style="margin:0">My courses</p><p class="hint" style="margin:0">Sign in to drop, add or change the section of your courses.</p><button class="btn btn-primary" id="crsSignin">Sign in</button></div>`;
+    $("crsSignin").onclick=openAuthModal; return;
+  }
+  const me=D.students[ATT.meRoll];
+  if(!me){ body.innerHTML=note("Your account has no Term VI roll number. Pick your name on the Attendance tab first."); return; }
+
+  const list=me.courses;
+  const rows=list.map((c,i)=>`<div class="chg">
+      <div style="flex:1;min-width:0"><div class="ct">${esc(c.course)} · ${esc(D.courses[c.course]?.name||"")}</div><div class="cs">${esc(timesOf(c.course,c.section))}</div></div>
+      ${sectionsOf(c.course).length>1?`<select class="crs-sec" data-i="${i}" aria-label="Section of ${esc(c.course)}" style="width:auto">${secOptions(c.course,c.section)}</select>`:""}
+      <button class="btn btn-ghost btn-sm crs-drop" data-i="${i}">Drop</button></div>`).join("")
+    || `<p class="hint">You have no courses. Add one below.</p>`;
+  const others=Object.keys(D.meetings).filter(k=>!list.some(c=>c.course===k)).sort();
+
+  body.innerHTML=`
+    <p class="section-h" style="margin:0 0 12px">Your ${TERM_LABEL[EDIT_TERM]} courses (${list.length})</p>
+    ${rows}
+    <div class="panel" style="margin-top:14px">
+      <p class="section-h" style="margin:0 0 12px">Add a course</p>
+      <div class="selrow">
+        <div class="fg"><label>Course</label><select id="crsAdd">${others.map(k=>`<option value="${k}">${esc(k)} · ${esc(D.courses[k]?.name||"")}</option>`).join("")}</select></div>
+        <div class="fg"><label>Section</label><select id="crsAddSec"></select></div>
+      </div>
+      <div class="hint" id="crsPreview"></div>
+      <button class="btn btn-primary btn-sm" id="crsAddBtn" style="margin-top:10px">Add course</button>
+    </div>
+    <p class="hint" role="status">${esc(coursesMsg)}</p>
+    <p class="hint">Changes here update this site only, and everyone using it can see them. They don't change your official registration.</p>
+    ${me.edited?`<button class="btn btn-ghost btn-sm" id="crsReset">Reset to the official list</button>`:""}`;
+
+  const plain=()=>list.map(c=>({course:c.course, section:c.section||null}));
+  const say=t=>{ coursesMsg=t; renderCourses(); };
+  body.querySelectorAll(".crs-drop").forEach(b=>b.onclick=()=>{
+    const c=list[+b.dataset.i];
+    if(confirm(`Drop ${clsLabel(c.course,c.section)}?`)) saveCourses(plain().filter((_,i)=>i!==+b.dataset.i), `Dropped ${c.course}.`);
+  });
+  body.querySelectorAll(".crs-sec").forEach(el=>el.onchange=()=>{
+    const next=plain(), c=next[+el.dataset.i], sec=el.value||null;
+    const clash=findClash(c.course,sec,next); if(clash) return say(clash);
+    c.section=sec; saveCourses(next, `${c.course} is now section ${sec}.`);
+  });
+  const add=$("crsAdd"), addSec=$("crsAddSec");
+  const preview=()=>{ $("crsPreview").textContent = add.value ? (findClash(add.value,addSec.value||null,list) || timesOf(add.value,addSec.value)) : ""; };
+  const fillSec=()=>{ if(add.value) addSec.innerHTML=secOptions(add.value,sectionsOf(add.value)[0]); preview(); };
+  add.onchange=fillSec; addSec.onchange=preview; fillSec();
+  $("crsAddBtn").onclick=()=>{
+    const course=add.value, section=addSec.value||null; if(!course) return;
+    const clash=findClash(course,section,list); if(clash) return say(clash);
+    saveCourses([...plain(), {course,section}], `Added ${clsLabel(course,section)}.`);
+  };
+  if($("crsReset")) $("crsReset").onclick=()=>{ if(confirm("Go back to your official course list?")) saveCourses(null,"Back to the official list."); };
+}
+
+// ===========================================================================
 //  TABS + THEME + BOOT
 // ===========================================================================
 function showTab(name){
@@ -1460,9 +1596,10 @@ function showTab(name){
   const active = ["timetable","friends","attendance"].find(t=>!$("tab-"+t).classList.contains("hidden"));
   if(attDirty && active!==name && (active==="timetable" || active==="attendance")) confirmLeaveIfDirty();
   document.querySelectorAll("#nav button").forEach(b=>b.classList.toggle("on",b.dataset.tab===name));
-  ["timetable","friends","attendance","updates"].forEach(t=> $("tab-"+t).classList.toggle("hidden", t!==name));
+  ["timetable","friends","attendance","courses","updates"].forEach(t=> $("tab-"+t).classList.toggle("hidden", t!==name));
   if(name==="timetable" && currentRoll) refreshTimetable();
   if(name==="updates") renderUpdates();
+  if(name==="courses"){ coursesMsg=""; renderCourses(); }
   if(name==="friends"){ renderFriends(); if(ATT.cloud && ATT.user) fetchCloudSquads().then(renderSquads); }
   if(name==="attendance") renderAttendance();
 }
@@ -1525,6 +1662,7 @@ function switchTerm(term){
   // try re-selecting the last student if they exist in this term
   const last = localStorage.getItem("tt_lastRoll");
   if(last && D.students[last]) selectStudent(last);
+  if(!$("tab-courses").classList.contains("hidden")) renderCourses();
 }
 document.querySelectorAll("#termToggle button").forEach(b => b.addEventListener("click", () => switchTerm(b.dataset.term)));
 

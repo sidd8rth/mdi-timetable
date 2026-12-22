@@ -91,7 +91,25 @@ Spark plan, which is plenty for a class. One-time setup (~10 min):
          allow create: if request.auth != null && request.auth.uid == uid && emailOk()
            && request.resource.data.get('role', '') == '';
          allow update: if request.auth != null && request.auth.uid == uid && emailOk()
-           && request.resource.data.get('role', '') == resource.data.get('role', '');
+           && request.resource.data.get('role', '') == resource.data.get('role', '')
+           // the roll number can't be switched once set
+           && (resource.data.get('roll', '') == ''
+               || request.resource.data.get('roll', '') == resource.data.get('roll', ''));
+       }
+       // self-service course changes: anyone can read (timetables are public);
+       // you can write only your own roll, and not one another account already saved
+       match /enrollments/{id} {
+         allow read:   if true;
+         allow create: if request.auth != null && emailOk()
+           && request.resource.data.roll == myRoll()
+           && request.resource.data.uid == request.auth.uid
+           && id == request.resource.data.term + '_' + myRoll();
+         allow update: if request.auth != null && emailOk()
+           && resource.data.uid == request.auth.uid
+           && request.resource.data.uid == request.auth.uid
+           && request.resource.data.roll == resource.data.roll
+           && request.resource.data.term == resource.data.term;
+         allow delete: if request.auth != null && (resource.data.uid == request.auth.uid || isAdmin());
        }
        // shared squads: members tracked by roll; you can only see one you're in
        match /squads/{squadId} {

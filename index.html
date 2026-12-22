@@ -453,6 +453,7 @@
     <button data-tab="timetable" class="on"><span class="ic">📅</span><span class="lbl">Timetable</span></button>
     <button data-tab="friends"><span class="ic">👥</span><span class="lbl">Friends</span> <span class="dot hidden" id="friendCount">0</span></button>
     <button data-tab="attendance"><span class="ic">✅</span><span class="lbl">Attendance</span></button>
+    <button data-tab="courses"><span class="ic">📚</span><span class="lbl">My Courses</span></button>
     <button data-tab="updates"><span class="ic">🔔</span><span class="lbl">Updates</span> <span class="dot hidden" id="updCount">0</span></button>
   </nav>
   </div>
@@ -530,6 +531,11 @@
     <div id="att-body"></div>
   </section>
 
+  <!-- ============ MY COURSES ============ -->
+  <section id="tab-courses" class="hidden">
+    <div id="courses-body"></div>
+  </section>
+
   <!-- ============ UPDATES (class changes) ============ -->
   <section id="tab-updates" class="hidden">
     <div id="upd-body"></div>
@@ -575,6 +581,6 @@
 <script src="data-t5.js?v=2026-12-06"></script>
 <script src="data-t6.js?v=2026-12-21d"></script>
 <!-- bump ?v= whenever app.js or data files change, so browsers drop cached copies -->
-<script type="module" src="app.js?v=2026-12-08"></script>
+<script type="module" src="app.js?v=2026-12-22"></script>
 </body>
 </html>
