@@ -427,6 +427,37 @@
     .markbar.signin{flex-wrap:nowrap;font-size:.76rem;line-height:1.3}
     .markbar.signin .btn{flex:none}
   }
+  /* ---- my courses ---- */
+  .crs-wrap{max-width:760px;margin:0 auto}
+  .crs-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:0 2px 8px}
+  .crs-head .section-h{margin:0}
+  .crs-link{background:none;border:none;color:var(--accent);font:600 .76rem inherit;font-family:inherit;cursor:pointer;padding:2px}
+  .crs-card{background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);overflow:hidden}
+  .crs-row{display:flex;align-items:center;gap:10px;padding:9px 12px;border-bottom:1px solid var(--line2);box-shadow:inset 3px 0 0 var(--c,transparent)}
+  .crs-main{flex:1;min-width:0}
+  .crs-name{display:flex;gap:7px;align-items:baseline;white-space:nowrap}
+  .crs-name b{font-size:.88rem;color:var(--c)}
+  .crs-name span{font-size:.82rem;overflow:hidden;text-overflow:ellipsis}
+  .crs-time{font-size:.73rem;color:var(--muted);margin-top:1px}
+  .crs-seg{display:flex;flex:none;background:var(--panel2);border-radius:8px;padding:2px;gap:2px}
+  .crs-seg button{width:26px;height:24px;border:none;border-radius:6px;background:none;color:var(--muted);font:700 .74rem inherit;font-family:inherit;cursor:pointer}
+  .crs-seg button.on{background:var(--accent);color:#fff}
+  .crs-drop{flex:none;height:28px;padding:0 10px;border:1px solid var(--line);border-radius:8px;background:none;color:var(--muted);font-size:.74rem;font-weight:700;font-family:inherit;cursor:pointer}
+  .crs-drop:hover{color:var(--bad);border-color:var(--bad)}
+  .crs-add{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 12px;background:var(--panel2)}
+  .crs-add select{height:34px;padding:0 8px;border-radius:9px;border:1px solid var(--line);background:var(--panel-solid);color:var(--txt);font:inherit;font-size:.82rem;min-width:0}
+  #crsAdd{flex:1;width:0}
+  .crs-add .btn{height:34px;padding:0 16px;box-shadow:none}
+  .crs-add .crs-time{flex-basis:100%;margin:0}
+  .crs-msg{font-size:.82rem;font-weight:600;margin:10px 2px 0;min-height:1em}
+  .crs-note{font-size:.74rem;color:var(--muted);margin:4px 2px 0}
+  @media(max-width:560px){
+    .crs-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 8px}
+    .crs-main{grid-area:1/1}.crs-drop{grid-area:1/2;align-self:start}.crs-seg{grid-area:2/1;justify-self:start}
+    .crs-name{white-space:normal}
+    header.top{flex-wrap:wrap}.htext{flex:1 1 0;min-width:0}
+    .acct:has(.who2){order:5;width:100%;justify-content:flex-end}
+  }
 </style>
 </head>
 <body>
@@ -581,6 +612,6 @@
 <script src="data-t5.js?v=2026-12-06"></script>
 <script src="data-t6.js?v=2026-12-21d"></script>
 <!-- bump ?v= whenever app.js or data files change, so browsers drop cached copies -->
-<script type="module" src="app.js?v=2026-12-22"></script>
+<script type="module" src="app.js?v=2026-12-22b"></script>
 </body>
 </html>

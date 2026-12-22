@@ -1523,9 +1523,9 @@ async function saveCourses(courses, done){
   refreshAfterCourseChange();
 }
 
-const sectionsOf = course => Object.keys(D.meetings[course]).sort();
+const sectionsOf = course => Object.keys(D.meetings[course]||{}).sort();
 const secOptions = (course, sel) => sectionsOf(course).map(k=>
-  `<option value="${k}" ${k===(sel||"")?"selected":""}>${k?"Section "+k:"Single section"}</option>`).join("");
+  `<option value="${k}" ${k===(sel||"")?"selected":""}>${k?"Sec "+k:"—"}</option>`).join("");
 const timesOf = (course, section) => (D.meetings[course]?.[section||""]||[])
   .map(m=>`${m.day.slice(0,3)} ${D.slots[m.slot]}`).join(" · ");
 
@@ -1542,28 +1542,32 @@ function renderCourses(){
   if(!me){ body.innerHTML=note("Your account has no Term VI roll number. Pick your name on the Attendance tab first."); return; }
 
   const list=me.courses;
-  const rows=list.map((c,i)=>`<div class="chg">
-      <div style="flex:1;min-width:0"><div class="ct">${esc(c.course)} · ${esc(D.courses[c.course]?.name||"")}</div><div class="cs">${esc(timesOf(c.course,c.section))}</div></div>
-      ${sectionsOf(c.course).length>1?`<select class="crs-sec" data-i="${i}" aria-label="Section of ${esc(c.course)}" style="width:auto">${secOptions(c.course,c.section)}</select>`:""}
-      <button class="btn btn-ghost btn-sm crs-drop" data-i="${i}">Drop</button></div>`).join("")
-    || `<p class="hint">You have no courses. Add one below.</p>`;
+  const secPills=(c,i)=>sectionsOf(c.course).length>1
+    ? `<div class="crs-seg" role="group" aria-label="Section of ${esc(c.course)}">${sectionsOf(c.course).map(k=>
+        `<button class="crs-sec ${k===c.section?"on":""}" data-i="${i}" data-sec="${k}" aria-pressed="${k===c.section}">${k}</button>`).join("")}</div>` : "";
+  const rows=list.map((c,i)=>`<div class="crs-row" style="--c:${colorFor(c.course)}">
+      <div class="crs-main">
+        <div class="crs-name"><b>${esc(c.course)}</b><span>${esc(D.courses[c.course]?.name||"")}</span></div>
+        <div class="crs-time">${esc(timesOf(c.course,c.section))}</div>
+      </div>
+      ${secPills(c,i)}
+      <button class="crs-drop" data-i="${i}">Drop</button></div>`).join("")
+    || `<div class="crs-row"><p class="hint" style="margin:0">You have no courses. Add one below.</p></div>`;
   const others=Object.keys(D.meetings).filter(k=>!list.some(c=>c.course===k)).sort();
 
-  body.innerHTML=`
-    <p class="section-h" style="margin:0 0 12px">Your ${TERM_LABEL[EDIT_TERM]} courses (${list.length})</p>
-    ${rows}
-    <div class="panel" style="margin-top:14px">
-      <p class="section-h" style="margin:0 0 12px">Add a course</p>
-      <div class="selrow">
-        <div class="fg"><label>Course</label><select id="crsAdd">${others.map(k=>`<option value="${k}">${esc(k)} · ${esc(D.courses[k]?.name||"")}</option>`).join("")}</select></div>
-        <div class="fg"><label>Section</label><select id="crsAddSec"></select></div>
+  body.innerHTML=`<div class="crs-wrap">
+    <div class="crs-head"><p class="section-h">Your ${TERM_LABEL[EDIT_TERM]} courses (${list.length})</p>
+      ${me.edited?`<button class="crs-link" id="crsReset">Reset to official list</button>`:""}</div>
+    <div class="crs-card">${rows}
+      <div class="crs-add">
+        <select id="crsAdd" aria-label="Course to add">${others.map(k=>`<option value="${k}">${esc(k)} · ${esc(D.courses[k]?.name||"")}</option>`).join("")}</select>
+        <select id="crsAddSec" aria-label="Section"></select>
+        <button class="btn btn-primary btn-sm" id="crsAddBtn">Add</button>
+        <div class="crs-time" id="crsPreview"></div>
       </div>
-      <div class="hint" id="crsPreview"></div>
-      <button class="btn btn-primary btn-sm" id="crsAddBtn" style="margin-top:10px">Add course</button>
     </div>
-    <p class="hint" role="status">${esc(coursesMsg)}</p>
-    <p class="hint">Changes here update this site only, and everyone using it can see them. They don't change your official registration.</p>
-    ${me.edited?`<button class="btn btn-ghost btn-sm" id="crsReset">Reset to the official list</button>`:""}`;
+    <p class="crs-msg" role="status">${esc(coursesMsg)}</p>
+    <p class="crs-note">Visible to everyone on this site. Doesn't change your official registration.</p></div>`;
 
   const plain=()=>list.map(c=>({course:c.course, section:c.section||null}));
   const say=t=>{ coursesMsg=t; renderCourses(); };
@@ -1571,14 +1575,15 @@ function renderCourses(){
     const c=list[+b.dataset.i];
     if(confirm(`Drop ${clsLabel(c.course,c.section)}?`)) saveCourses(plain().filter((_,i)=>i!==+b.dataset.i), `Dropped ${c.course}.`);
   });
-  body.querySelectorAll(".crs-sec").forEach(el=>el.onchange=()=>{
-    const next=plain(), c=next[+el.dataset.i], sec=el.value||null;
+  body.querySelectorAll(".crs-sec").forEach(el=>el.onclick=()=>{
+    const next=plain(), c=next[+el.dataset.i], sec=el.dataset.sec;
+    if(c.section===sec) return;
     const clash=findClash(c.course,sec,next); if(clash) return say(clash);
     c.section=sec; saveCourses(next, `${c.course} is now section ${sec}.`);
   });
   const add=$("crsAdd"), addSec=$("crsAddSec");
   const preview=()=>{ $("crsPreview").textContent = add.value ? (findClash(add.value,addSec.value||null,list) || timesOf(add.value,addSec.value)) : ""; };
-  const fillSec=()=>{ if(add.value) addSec.innerHTML=secOptions(add.value,sectionsOf(add.value)[0]); preview(); };
+  const fillSec=()=>{ if(add.value) addSec.innerHTML=secOptions(add.value,sectionsOf(add.value)[0]); addSec.hidden=sectionsOf(add.value||"").length<2; preview(); };
   add.onchange=fillSec; addSec.onchange=preview; fillSec();
   $("crsAddBtn").onclick=()=>{
     const course=add.value, section=addSec.value||null; if(!course) return;
